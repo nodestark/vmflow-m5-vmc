@@ -494,7 +494,7 @@ static void publishView() {
   v.noticeKind = noticeKind;
   memcpy(v.toast, toast, sizeof(toast));
   v.toastT = toastT; v.toastKind = toastKind;
-  v.tx = mdb::stats.tx; v.ok = mdb::stats.ok; v.err = mdb::stats.err; v.vends = vendCount;
+  v.tx = mdb::stats.tx; v.ok = mdb::stats.ok; v.timeout = mdb::stats.timeout; v.err = mdb::stats.err; v.vends = vendCount;
   v.pinTx = mdb::pinTx(); v.pinRx = mdb::pinRx();
   xSemaphoreGive(viewMux);
 }

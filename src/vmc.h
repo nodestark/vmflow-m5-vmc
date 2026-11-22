@@ -59,7 +59,7 @@ struct View {
   char toast[40];
   uint32_t toastT;
   uint8_t toastKind;
-  uint32_t tx, ok, err, vends;
+  uint32_t tx, ok, timeout, err, vends;
   int pinTx, pinRx;
 };
 

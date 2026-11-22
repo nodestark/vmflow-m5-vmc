@@ -62,8 +62,8 @@ static void printStatus() {
     else snprintf(b, sizeof(b), ",\"session\":{\"dev\":\"%s\",\"funds\":%u,\"cents\":%lu}", vmc::devices[v.sessDev]->id, v.sessFunds, (unsigned long)v.sessCents);
   } else snprintf(b, sizeof(b), ",\"session\":null");
   s += b;
-  snprintf(b, sizeof(b), ",\"vends\":%lu,\"pins\":{\"tx\":%d,\"rx\":%d},\"bus\":{\"tx\":%lu,\"ok\":%lu,\"err\":%lu},\"devices\":[",
-           (unsigned long)v.vends, v.pinTx, v.pinRx, (unsigned long)v.tx, (unsigned long)v.ok, (unsigned long)v.err);
+  snprintf(b, sizeof(b), ",\"vends\":%lu,\"pins\":{\"tx\":%d,\"rx\":%d},\"bus\":{\"tx\":%lu,\"ok\":%lu,\"timeout\":%lu,\"err\":%lu},\"devices\":[",
+           (unsigned long)v.vends, v.pinTx, v.pinRx, (unsigned long)v.tx, (unsigned long)v.ok, (unsigned long)v.timeout, (unsigned long)v.err);
   s += b;
   for (int i = 0; i < vmc::NDEV; i++) {
     MdbDevice *d = vmc::devices[i];

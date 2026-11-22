@@ -19,7 +19,9 @@ int pinRx();
 // into resp (raw bytes incl. checksum), ACKs data answers.
 int transact(const uint8_t *cmd, int n, uint8_t *resp, int max, int timeoutMs = 40, int *rawLen = nullptr);
 
-struct Stats { uint32_t tx, ok, err; };
+// ok: valid reply; timeout: no reply (absent address, normal while polling
+// offline devices); err: NAK or bad checksum (real bus errors).
+struct Stats { uint32_t tx, ok, timeout, err; };
 extern Stats stats;
 
 typedef void (*TraceFn)(const uint8_t *cmd, int n, const uint8_t *resp, int rn, int res);

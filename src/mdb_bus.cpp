@@ -80,6 +80,7 @@ int transact(const uint8_t *cmd, int n, uint8_t *resp, int max, int timeoutMs, i
   if (res > 0) write9(0x00);  // VMC ACK
 
   if (res >= 0) stats.ok++;
+  else if (res == R_NONE) stats.timeout++;
   else stats.err++;
   if (rawLen) *rawLen = r;
   if (trace) trace(cmd, n, resp, r, res);

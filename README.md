@@ -60,7 +60,7 @@ One command per line. Replies are one JSON line with `"ok"`; async events are JS
 
 | command | effect |
 |---|---|
-| `status` | full state JSON (mode, selection, session, cash, devices, bus counters) |
+| `status` | full state JSON (mode, selection, session, cash, devices, bus counters `tx`/`ok`/`timeout`/`err`) |
 | `products` / `settings` / `ping` / `help` | info |
 | `select <item>` | choose product by item number (11..23) or index (0..5) |
 | `next` / `prev` | move selection (cancels when an alert is open) |
@@ -79,8 +79,13 @@ One command per line. Replies are one JSON line with `"ok"`; async events are JS
 | `set dispense_ms <ms>` · `fail_next 1` · `cashsale on\|off` · `trace 0\|1\|2` · `autoswap on\|off` | settings |
 
 Events: `boot`, `device_online`, `device_offline`, `select`, `no_credit`, `credit_timeout`, `credit_cancel`,
-`begin_session`, `vend_request`, `vend_approved`, `vend_denied`, `dispensing`, `dispensed`, `vend_failure`,
-`session_end`, `reader_cancelled`, `session_cancel_request`, `cash_in`, `command_failed`, `out_of_sequence`, `frame` (with `trace`).
+`begin_session`, `vend_request`, `vend_approved`, `vend_denied`, `vend_timeout` (no answer in 30 s, VEND CANCEL sent),
+`vend_cancel_sent`, `dispensing`, `dispensed`, `vend_failure`, `session_complete_sent`, `session_end`, `reader_cancelled`,
+`session_cancel_request`, `cash_in`, `cash_refund`, `command_failed`, `out_of_sequence`, `malfunction`, `pins_swapped`,
+`warn`, `frame` (with `trace`).
+
+Bus counters: `timeout` counts polls with no reply (expected for absent addresses, retried every 3 s);
+`err` counts NAKs and bad checksums only, so a non-zero rate there means a real wiring/timing problem.
 
 Typical cashless flow:
 
