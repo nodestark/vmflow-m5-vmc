@@ -5,8 +5,8 @@
 namespace vmc {
 
 Product products[NPROD] = {
-    {"Agua", 350, 11, 0},       {"Refrigerante", 500, 12, 1}, {"Suco", 600, 13, 2},
-    {"Salgadinho", 450, 21, 3}, {"Chocolate", 300, 22, 4},    {"Cafe", 250, 23, 5},
+    {"Water", 350, 11, 0},       {"Soda", 500, 12, 1}, {"Juice", 600, 13, 2},
+    {"Chips", 450, 21, 3}, {"Chocolate", 300, 22, 4},    {"Coffee", 250, 23, 5},
 };
 
 static Cashless cl1("cl1", "CL10", 0x10);
@@ -92,7 +92,7 @@ static void setToast(uint8_t kind, const char *fmt, ...) {
 }
 
 static void money(char *o, size_t n, uint32_t cents) {
-  snprintf(o, n, "R$ %lu,%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
+  snprintf(o, n, "$%lu.%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
 }
 
 int productIndex(int v) {
@@ -186,7 +186,7 @@ static void finishDispense() {
     vendDev->pComplete = true;
   }
   if (fail) {
-    notice(N_ERR, "FALHA NA ENTREGA", "Produto nao liberado.\nVEND FAILURE enviado.", 3500);
+    notice(N_ERR, "DISPENSE FAILED", "Product not released.\nVEND FAILURE sent.", 3500);
     emit("\"vend_failure\",\"item\":%u", p.number);
   } else {
     vendCount++;
@@ -201,7 +201,7 @@ static void machineTick(uint32_t now) {
     case Mode::NoCredit:
       if (el >= modeDur) {
         pendIdx = -1;
-        notice(N_WARN, "TEMPO ESGOTADO", "Nenhum credito recebido.", 2500);
+        notice(N_WARN, "TIMEOUT", "No credit received.", 2500);
         emit("\"credit_timeout\"");
       }
       break;
@@ -213,7 +213,7 @@ static void machineTick(uint32_t now) {
           modeDur += 10000;
           emit("\"vend_timeout\",\"dev\":\"%s\"", vendDev->id);
         } else {
-          notice(N_ERR, "SEM RESPOSTA", "O leitor nao respondeu\na venda.", 3000);
+          notice(N_ERR, "NO RESPONSE", "Reader did not answer\nthe vend.", 3000);
         }
       }
       break;
@@ -251,7 +251,7 @@ static void doCancel() {
   switch (mode) {
     case Mode::NoCredit:
       pendIdx = -1;
-      notice(N_INFO, "CANCELADO", "Compra cancelada.", 1500);
+      notice(N_INFO, "CANCELLED", "Purchase cancelled.", 1500);
       emit("\"credit_cancel\"");
       R("{\"ok\":true,\"action\":\"credit_cancel\"}");
       break;
@@ -269,7 +269,7 @@ static void doCancel() {
         R("{\"ok\":true,\"action\":\"session_complete\",\"dev\":\"%s\"}", c->id);
       } else if (cashCents) {
         emit("\"cash_refund\",\"cents\":%lu", (unsigned long)cashCents);
-        setToast(N_INFO, "Troco devolvido");
+        setToast(N_INFO, "Change returned");
         cashCents = 0;  // TODO: pay out via coin changer DISPENSE
         R("{\"ok\":true,\"action\":\"cash_refund\"}");
       } else R("{\"ok\":true,\"action\":\"none\"}");
@@ -376,15 +376,15 @@ void onDeviceOnline(MdbDevice *d) {
   sEverOnline = true;
   emit("\"device_online\",\"dev\":\"%s\",\"addr\":%u,\"level\":%u,\"currency\":%u,\"scale\":%u,\"decimals\":%u,\"manuf\":\"%s\"",
        d->id, d->addr, d->level, d->currency, d->scale, d->decimals, d->manuf);
-  setToast(N_OK, "%s conectado", d->label);
+  setToast(N_OK, "%s connected", d->label);
 }
 
 void onDeviceOffline(MdbDevice *d) {
   emit("\"device_offline\",\"dev\":\"%s\"", d->id);
-  setToast(N_ERR, "%s desconectado", d->label);
+  setToast(N_ERR, "%s disconnected", d->label);
   if (d == vendDev && (mode == Mode::VendWait || mode == Mode::Dispensing)) {
     vendDev = nullptr;
-    notice(N_ERR, "LEITOR OFFLINE", "Conexao MDB perdida\ndurante a venda.", 3000);
+    notice(N_ERR, "READER OFFLINE", "MDB link lost\nduring the vend.", 3000);
   }
 }
 
@@ -392,12 +392,12 @@ void onBeginSession(Cashless *c, uint16_t funds) {
   uint32_t cents = sessionCents(c);
   if (cents == 0xFFFFFFFF) {
     emit("\"begin_session\",\"dev\":\"%s\",\"funds\":%u,\"cents\":null", c->id, funds);
-    setToast(N_OK, "Credito via app");
+    setToast(N_OK, "Credit via app");
   } else {
     char m[20];
     money(m, sizeof(m), cents);
     emit("\"begin_session\",\"dev\":\"%s\",\"funds\":%u,\"cents\":%lu", c->id, funds, (unsigned long)cents);
-    setToast(N_OK, "Saldo %s", m);
+    setToast(N_OK, "Balance %s", m);
   }
   if (mode == Mode::NoCredit && pendIdx >= 0) startCashlessVend(c, pendIdx);
 }
@@ -405,8 +405,8 @@ void onBeginSession(Cashless *c, uint16_t funds) {
 void onSessionCancelReq(Cashless *c) {
   c->pComplete = true;
   emit("\"session_cancel_request\",\"dev\":\"%s\"", c->id);
-  if (mode == Mode::VendWait && c == vendDev) notice(N_WARN, "SESSAO CANCELADA", "Cancelada pelo leitor.", 2500);
-  else setToast(N_WARN, "Sessao cancelada");
+  if (mode == Mode::VendWait && c == vendDev) notice(N_WARN, "SESSION CANCELLED", "Cancelled by reader.", 2500);
+  else setToast(N_WARN, "Session cancelled");
 }
 
 void onVendApproved(Cashless *c, uint16_t amount) {
@@ -423,14 +423,14 @@ void onVendApproved(Cashless *c, uint16_t amount) {
 void onVendDenied(Cashless *c) {
   emit("\"vend_denied\",\"dev\":\"%s\"", c->id);
   if (mode == Mode::VendWait && c == vendDev) {
-    if (vendCancelSent) notice(N_INFO, "VENDA CANCELADA", "Venda cancelada.", 2000);
-    else notice(N_ERR, "VENDA NEGADA", "Saldo insuficiente ou\nrecusado pelo leitor.", 3000);
+    if (vendCancelSent) notice(N_INFO, "VEND CANCELLED", "Vend cancelled.", 2000);
+    else notice(N_ERR, "VEND DENIED", "Insufficient funds or\ndeclined by reader.", 3000);
   }
 }
 
 void onSessionEnd(Cashless *c, bool readerCancel) {
   emit("\"%s\",\"dev\":\"%s\"", readerCancel ? "reader_cancelled" : "session_end", c->id);
-  if (mode == Mode::VendWait && c == vendDev) notice(N_WARN, "SESSAO ENCERRADA", "O leitor encerrou\na sessao.", 2500);
+  if (mode == Mode::VendWait && c == vendDev) notice(N_WARN, "SESSION ENDED", "Reader ended\nthe session.", 2500);
 }
 
 void onMalfunction(MdbDevice *d, uint8_t code) { emit("\"malfunction\",\"dev\":\"%s\",\"code\":%u", d->id, code); }
@@ -439,13 +439,13 @@ void onOutOfSequence(Cashless *c) {
   emit("\"out_of_sequence\",\"dev\":\"%s\"", c->id);
   if (c == vendDev && (mode == Mode::VendWait || mode == Mode::Dispensing)) {
     vendDev = nullptr;
-    notice(N_ERR, "FORA DE SEQUENCIA", "Leitor pediu reset\n(out of sequence).", 3000);
+    notice(N_ERR, "OUT OF SEQUENCE", "Reader requested\na reset.", 3000);
   }
 }
 
 void onCommandFailed(MdbDevice *d, const char *what) {
   emit("\"command_failed\",\"dev\":\"%s\",\"cmd\":\"%s\"", d->id, what);
-  if (!strcmp(what, "vend_request") && mode == Mode::VendWait) notice(N_ERR, "FALHA MDB", "VEND REQUEST sem\nresposta do leitor.", 3000);
+  if (!strcmp(what, "vend_request") && mode == Mode::VendWait) notice(N_ERR, "MDB FAILURE", "No reader answer\nto VEND REQUEST.", 3000);
 }
 
 void onCashIn(MdbDevice *d, uint32_t cents) {

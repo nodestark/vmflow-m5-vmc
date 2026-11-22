@@ -71,13 +71,13 @@ struct Cashless : MdbDevice {
 struct CoinChanger : MdbDevice {
   uint8_t coinCredit[16] = {0};
   uint16_t routing = 0;
-  CoinChanger() : MdbDevice("coin", "MOED", 0x08, DevKind::Coin) {}
+  CoinChanger() : MdbDevice("coin", "COIN", 0x08, DevKind::Coin) {}
   void tick(uint32_t now) override;
 };
 
 struct BillValidator : MdbDevice {
   uint8_t billCredit[16] = {0};
   bool pStack = false;
-  BillValidator() : MdbDevice("bill", "NOTA", 0x30, DevKind::Bill) {}
+  BillValidator() : MdbDevice("bill", "BILL", 0x30, DevKind::Bill) {}
   void tick(uint32_t now) override;
 };

@@ -41,8 +41,8 @@ void ui_keyFlash(int k) {
 static int S(float v, float s) { return (int)lroundf(v * s); }
 
 static void moneyStr(char *o, size_t n, uint32_t cents, bool prefix = true) {
-  if (prefix) snprintf(o, n, "R$ %lu,%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
-  else snprintf(o, n, "%lu,%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
+  if (prefix) snprintf(o, n, "$%lu.%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
+  else snprintf(o, n, "%lu.%02lu", (unsigned long)(cents / 100), (unsigned long)(cents % 100));
 }
 
 // ------------------------------------------------------------------ product art
@@ -238,12 +238,12 @@ static void flap(const vmc::View &v, uint32_t now) {
     cv.setFont(&fonts::Font2);
     cv.setTextDatum(middle_left);
     cv.setTextColor(K_YELLOW);
-    cv.drawString("RETIRE SEU PRODUTO", FX + 54, FY + 18);
+    cv.drawString("TAKE YOUR PRODUCT", FX + 54, FY + 18);
   } else {
     cv.setFont(&fonts::Font0);
     cv.setTextDatum(middle_center);
     cv.setTextColor(RGB(109, 109, 109));
-    cv.drawString("EMPURRE  -  RETIRE AQUI", FX + FW / 2, FY + 20);
+    cv.drawString("PUSH  -  TAKE HERE", FX + FW / 2, FY + 20);
   }
 }
 
@@ -259,7 +259,7 @@ static void lcd(const vmc::View &v, uint32_t now) {
     cv.setFont(&fonts::Font2);
     cv.setTextDatum(top_left);
     cv.setTextColor(K_LCD_FG);
-    cv.drawString("LIBERANDO", lx, Y + 7);
+    cv.drawString("VENDING", lx, Y + 7);
     float prog = min(1.0f, (float)(now - v.modeT0) / v.modeDur);
     cv.drawRect(lx, Y + 28, W - 14, 9, K_LCD_FG);
     cv.fillRect(lx + 2, Y + 30, (int)((W - 18) * prog), 5, K_LCD_FG);
@@ -273,11 +273,11 @@ static void lcd(const vmc::View &v, uint32_t now) {
     cv.setFont(&fonts::Font2);
     cv.setTextDatum(top_left);
     cv.setTextColor(((now / 400) & 1) ? K_LCD_FG : K_LCD_DIM);
-    cv.drawString("RETIRE O", lx, Y + 8);
-    cv.drawString("PRODUTO", lx, Y + 24);
+    cv.drawString("TAKE YOUR", lx, Y + 8);
+    cv.drawString("PRODUCT", lx, Y + 24);
     cv.setFont(&fonts::Font0);
     cv.setTextColor(K_LCD_DIM);
-    cv.drawString("OBRIGADO!", lx, Y + 44);
+    cv.drawString("THANK YOU!", lx, Y + 44);
     return;
   }
 
@@ -288,7 +288,7 @@ static void lcd(const vmc::View &v, uint32_t now) {
   cv.setTextColor(K_LCD_DIM);
   cv.drawString("SEL", lx, Y + 6);
   cv.setTextDatum(top_right);
-  cv.drawString("PRECO", rx, Y + 6);
+  cv.drawString("PRICE", rx, Y + 6);
   cv.setFont(&fonts::Font4);
   cv.setTextDatum(top_left);
   cv.setTextColor(K_LCD_FG);
@@ -303,7 +303,7 @@ static void lcd(const vmc::View &v, uint32_t now) {
   cv.setFont(&fonts::Font0);
   cv.setTextDatum(top_left);
   cv.setTextColor(K_LCD_DIM);
-  cv.drawString("SALDO", lx, Y + 48);
+  cv.drawString("CREDIT", lx, Y + 48);
   cv.setFont(&fonts::Font2);
   cv.setTextDatum(top_right);
   cv.setTextColor(K_LCD_FG);
@@ -350,25 +350,25 @@ static void panel(const vmc::View &v, uint32_t now) {
   const uint32_t KEY = RGB(36, 36, 85), KEY_HI = RGB(73, 73, 170);
   switch (v.mode) {
     case Mode::Idle:
-      key(0, 90, "A", "ANT", -1, KEY, KEY_HI, now);
-      key(1, 134, "B", "VENDER", 0, K_DKGREEN, K_GREEN, now);
-      key(2, 178, "C", "PROX", 1, KEY, KEY_HI, now);
+      key(0, 90, "A", "PREV", -1, KEY, KEY_HI, now);
+      key(1, 134, "B", "BUY", 0, K_DKGREEN, K_GREEN, now);
+      key(2, 178, "C", "NEXT", 1, KEY, KEY_HI, now);
       break;
     case Mode::NoCredit:
     case Mode::VendWait:
-      key(0, 90, "A", "CANCELA", 0, RGB(146, 0, 0), K_RED, now);
+      key(0, 90, "A", "CANCEL", 0, RGB(146, 0, 0), K_RED, now);
       key(1, 134, "B", "...", 0, K_PANEL_LO, K_GREY, now);
-      key(2, 178, "C", "CANCELA", 0, RGB(146, 0, 0), K_RED, now);
+      key(2, 178, "C", "CANCEL", 0, RGB(146, 0, 0), K_RED, now);
       break;
     case Mode::Dispensing:
       key(0, 90, "A", "-", 0, K_PANEL_LO, K_GREY, now);
-      key(1, 134, "B", "AGUARDE", 0, K_PANEL_LO, K_GREY, now);
+      key(1, 134, "B", "WAIT", 0, K_PANEL_LO, K_GREY, now);
       key(2, 178, "C", "-", 0, K_PANEL_LO, K_GREY, now);
       break;
     default:
-      key(0, 90, "A", "VOLTAR", 0, KEY, KEY_HI, now);
+      key(0, 90, "A", "BACK", 0, KEY, KEY_HI, now);
       key(1, 134, "B", "OK", 0, K_DKGREEN, K_GREEN, now);
-      key(2, 178, "C", "VOLTAR", 0, KEY, KEY_HI, now);
+      key(2, 178, "C", "BACK", 0, KEY, KEY_HI, now);
       break;
   }
   // coin + bill slots
@@ -484,15 +484,15 @@ static void noCreditCard(const vmc::View &v, uint32_t now) {
   uint32_t left = v.modeDur > (now - v.modeT0) ? v.modeDur - (now - v.modeT0) : 0;
   char r[12];
   snprintf(r, sizeof(r), "%lus", (unsigned long)((left + 999) / 1000));
-  card("SEM SALDO", K_PURPLE, r);
+  card("NO CREDIT", K_PURPLE, r);
   phoneIcon(CX + 26, CY + 36, now);
   int tx = CX + 112;
   productTitle(p, tx, CY + 36);
-  lines("Aprove o pagamento\nno app VMflow", tx, CY + 82, 16, K_TEXT2);
+  lines("Approve the payment\nin the VMflow app", tx, CY + 82, 16, K_TEXT2);
   cv.setFont(&fonts::Font2);
   cv.setTextDatum(top_left);
   cv.setTextColor(K_LCD_FG);
-  char w[24] = "aguardando VMflow";
+  char w[24] = "waiting for VMflow";
   int dots = (now / 350) % 4;
   for (int i = 0; i < dots; i++) strcat(w, ".");
   cv.drawString(w, tx, CY + 118);
@@ -500,26 +500,26 @@ static void noCreditCard(const vmc::View &v, uint32_t now) {
   int bw = CW - 20;
   cv.fillRoundRect(CX + 10, CY + 136, bw, 8, 4, RGB(36, 0, 85));
   cv.fillRoundRect(CX + 10, CY + 136, max(8, (int)(bw * (float)left / v.modeDur)), 8, 4, K_PURPLE);
-  footer("A / C  cancelar");
+  footer("A / C  cancel");
 }
 
 static void vendWaitCard(const vmc::View &v, uint32_t now) {
   const Product &p = vmc::products[v.pendIdx];
-  card(v.vendCancelSent ? "CANCELANDO" : "PROCESSANDO", RGB(182, 146, 0));
+  card(v.vendCancelSent ? "CANCELLING" : "PROCESSING", RGB(182, 146, 0));
   cv.fillCircle(CX + 56, CY + 88, 34, RGB(0, 0, 36));
   spinner(CX + 56, CY + 88, 24, now);
   icon(p.icon, CX + 56, CY + 88, 0.6f);
   int tx = CX + 112;
   productTitle(p, tx, CY + 38);
   char b[40];
-  snprintf(b, sizeof(b), "Aguardando aprovacao\ndo leitor %s", v.vendDev >= 0 ? vmc::devices[v.vendDev]->label : "");
+  snprintf(b, sizeof(b), "Waiting for approval\nfrom reader %s", v.vendDev >= 0 ? vmc::devices[v.vendDev]->label : "");
   lines(b, tx, CY + 86, 16, K_TEXT2);
-  footer("A / C  cancelar");
+  footer("A / C  cancel");
 }
 
 static void doneCard(const vmc::View &v, uint32_t now) {
   const Product &p = vmc::products[v.pendIdx];
-  card("PRODUTO LIBERADO", K_GREEN);
+  card("PRODUCT RELEASED", K_GREEN);
   cv.fillCircle(CX + 56, CY + 90, 36, RGB(0, 73, 0));
   cv.drawCircle(CX + 56, CY + 90, 38, K_GREEN);
   icon(p.icon, CX + 56, CY + 92, 1.5f);
@@ -532,9 +532,9 @@ static void doneCard(const vmc::View &v, uint32_t now) {
   cv.drawString(b, tx, CY + 38);
   cv.setFont(&fonts::FreeSansBold12pt7b);
   cv.setTextColor(C_WHITE);
-  cv.drawString("Retire seu", tx, CY + 58);
-  cv.drawString("produto", tx, CY + 82);
-  lines("na porta abaixo", tx, CY + 110, 16, K_TEXT2);
+  cv.drawString("Take your", tx, CY + 58);
+  cv.drawString("product", tx, CY + 82);
+  lines("from the door below", tx, CY + 110, 16, K_TEXT2);
   if ((now / 300) & 1) {
     int ax = CX + CW / 2, ay = CY + CH - 16;
     cv.fillTriangle(ax - 9, ay - 5, ax + 9, ay - 5, ax, ay + 5, K_YELLOW);

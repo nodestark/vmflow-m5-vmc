@@ -5,13 +5,13 @@ bus master) with a vending-machine UI, to bench-test VMflow cashless boards.
 
 ## Screenshots
 
-| Idle | Sem saldo (aguardando VMflow) | Liberando |
+| Idle | No credit (waiting for VMflow) | Vending |
 |---|---|---|
-| ![idle](docs/screenshots/idle.png) | ![sem saldo](docs/screenshots/sem-saldo.png) | ![liberando](docs/screenshots/liberando.png) |
+| ![idle](docs/screenshots/idle.png) | ![no credit](docs/screenshots/no-credit.png) | ![vending](docs/screenshots/vending.png) |
 
-| Produto liberado | Aviso |
+| Product released | Notice |
 |---|---|
-| ![produto liberado](docs/screenshots/produto-liberado.png) | ![aviso](docs/screenshots/aviso.png) |
+| ![product released](docs/screenshots/product-released.png) | ![notice](docs/screenshots/notice.png) |
 
 Captured from the device with the `screenshot` CLI command (RGB332 frame, upscaled 2x).
 
@@ -39,18 +39,20 @@ pio run -t upload        # /dev/ttyUSB0
 |---|---|---|---|
 | `cl1` | CL10 | 0x10 | cashless #1, tested with the VMflow slave |
 | `cl2` | CL60 | 0x60 | cashless #2 (same code, other address) |
-| `coin` | MOED | 0x08 | coin changer: reset/setup/coin type/poll credit — not yet tested on hardware |
-| `bill` | NOTA | 0x30 | bill validator: reset/setup/bill type/escrow/poll credit — not yet tested on hardware |
+| `coin` | COIN | 0x08 | coin changer: reset/setup/coin type/poll credit — not yet tested on hardware |
+| `bill` | BILL | 0x30 | bill validator: reset/setup/bill type/escrow/poll credit — not yet tested on hardware |
 
 Absent addresses are retried every 3 s. The status bar dots show each one: green online, purple offline, grey disabled.
 
 ## UI
 
+- UI text in English; prices shown as `$x.xx` (cents, decimal point).
+
 - Landscape 320x240: rotation 0 on this unit's ILI9342 (code falls back automatically if rotation 1 reports portrait; boot event shows `lcd`/`rot`).
 - Product window (6 slots), delivery flap at the bottom, control column on the right (LCD + keys A/B/C).
 - **A** previous · **B** buy · **C** next · hold **B** = MDB reset.
-- **B** with an open cashless session sends VEND REQUEST. With enough cash it vends from cash. Otherwise it opens the **SEM SALDO** popup ("approve the payment in the VMflow app", countdown 60 s): when the VMflow reader opens a session (or cash arrives) the vend continues automatically and approval comes from VMflow.
-- Alerts: SEM SALDO, PROCESSANDO (waiting for approval), PRODUTO LIBERADO (+ lit flap), and notices (denied, cancelled, timeout, reader offline).
+- **B** with an open cashless session sends VEND REQUEST. With enough cash it vends from cash. Otherwise it opens the **NO CREDIT** popup ("approve the payment in the VMflow app", countdown 60 s): when the VMflow reader opens a session (or cash arrives) the vend continues automatically and approval comes from VMflow.
+- Alerts: NO CREDIT, PROCESSING (waiting for approval), PRODUCT RELEASED (+ lit flap), and notices (denied, cancelled, timeout, reader offline).
 
 ## Serial CLI (115200, for scripts / AI agents)
 
@@ -62,7 +64,7 @@ One command per line. Replies are one JSON line with `"ok"`; async events are JS
 | `products` / `settings` / `ping` / `help` | info |
 | `select <item>` | choose product by item number (11..23) or index (0..5) |
 | `next` / `prev` | move selection (cancels when an alert is open) |
-| `buy [item]` | key B: cashless vend, cash vend, or SEM SALDO popup |
+| `buy [item]` | key B: cashless vend, cash vend, or NO CREDIT popup |
 | `vend_cashless <item> [cl1\|cl2]` | VEND REQUEST on an open session (`no_session` error otherwise) |
 | `cancel` | cancel popup/vend, or end the open session (SESSION COMPLETE) |
 | `ok` | dismiss alert |
@@ -83,7 +85,7 @@ Events: `boot`, `device_online`, `device_offline`, `select`, `no_credit`, `credi
 Typical cashless flow:
 
 ```
-> buy 12                      {"ok":true,"action":"no_credit","item":12}  (SEM SALDO popup)
+> buy 12                      {"ok":true,"action":"no_credit","item":12}  (NO CREDIT popup)
   (payment approved in VMflow app)  {"evt":"begin_session","dev":"cl1",...}
                                {"evt":"vend_request","dev":"cl1","item":12,...}
                                {"evt":"vend_approved",...} {"evt":"dispensing",...} {"evt":"dispensed",...}
