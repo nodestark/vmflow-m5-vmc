@@ -1,0 +1,97 @@
+# vmflow-m5-vmc — VMflow VMC emulator (M5Stack Core)
+
+Turns an M5Stack Core (ESP32) into an MDB **VMC** (vending machine controller /
+bus master) with a vending-machine UI, to bench-test VMflow cashless boards.
+
+## Screenshots
+
+| Idle | Sem saldo (aguardando VMflow) | Liberando |
+|---|---|---|
+| ![idle](docs/screenshots/idle.png) | ![sem saldo](docs/screenshots/sem-saldo.png) | ![liberando](docs/screenshots/liberando.png) |
+
+| Produto liberado | Aviso |
+|---|---|
+| ![produto liberado](docs/screenshots/produto-liberado.png) | ![aviso](docs/screenshots/aviso.png) |
+
+Captured from the device with the `screenshot` CLI command (RGB332 frame, upscaled 2x).
+
+## Wiring (direct GPIO, 9600 baud, 3.3 V logic)
+
+| M5Stack | VMflow board (ESP32-S3) |
+|---|---|
+| GPIO17 (TX) | GPIO4 (MDB RX) |
+| GPIO16 (RX) | GPIO5 (MDB TX) |
+| GND | GND |
+
+TX/RX are auto-swapped at boot while nothing has answered yet (`set autoswap off` to disable).
+
+## Build / flash
+
+```bash
+pio run -t upload        # /dev/ttyUSB0
+```
+
+## Bus model
+
+`src/devices.*` holds one object per MDB address; the bus task (core 0) round-robins them:
+
+| id | label | addr | status |
+|---|---|---|---|
+| `cl1` | CL10 | 0x10 | cashless #1, tested with the VMflow slave |
+| `cl2` | CL60 | 0x60 | cashless #2 (same code, other address) |
+| `coin` | MOED | 0x08 | coin changer: reset/setup/coin type/poll credit — not yet tested on hardware |
+| `bill` | NOTA | 0x30 | bill validator: reset/setup/bill type/escrow/poll credit — not yet tested on hardware |
+
+Absent addresses are retried every 3 s. The status bar dots show each one: green online, purple offline, grey disabled.
+
+## UI
+
+- Landscape 320x240: rotation 0 on this unit's ILI9342 (code falls back automatically if rotation 1 reports portrait; boot event shows `lcd`/`rot`).
+- Product window (6 slots), delivery flap at the bottom, control column on the right (LCD + keys A/B/C).
+- **A** previous · **B** buy · **C** next · hold **B** = MDB reset.
+- **B** with an open cashless session sends VEND REQUEST. With enough cash it vends from cash. Otherwise it opens the **SEM SALDO** popup ("approve the payment in the VMflow app", countdown 60 s): when the VMflow reader opens a session (or cash arrives) the vend continues automatically and approval comes from VMflow.
+- Alerts: SEM SALDO, PROCESSANDO (waiting for approval), PRODUTO LIBERADO (+ lit flap), and notices (denied, cancelled, timeout, reader offline).
+
+## Serial CLI (115200, for scripts / AI agents)
+
+One command per line. Replies are one JSON line with `"ok"`; async events are JSON lines with `"evt"`; human text starts with `#`.
+
+| command | effect |
+|---|---|
+| `status` | full state JSON (mode, selection, session, cash, devices, bus counters) |
+| `products` / `settings` / `ping` / `help` | info |
+| `select <item>` | choose product by item number (11..23) or index (0..5) |
+| `next` / `prev` | move selection (cancels when an alert is open) |
+| `buy [item]` | key B: cashless vend, cash vend, or SEM SALDO popup |
+| `vend_cashless <item> [cl1\|cl2]` | VEND REQUEST on an open session (`no_session` error otherwise) |
+| `cancel` | cancel popup/vend, or end the open session (SESSION COMPLETE) |
+| `ok` | dismiss alert |
+| `cash <cents>` | simulate coins/notes (local only) |
+| `price <item> <cents>` | change price (saved in NVS) |
+| `dev <id> on\|off` | enable/disable an address |
+| `reset [id]` | restart MDB init |
+| `swap` | swap TX/RX |
+| `mdb <hex…>` | raw transaction, e.g. `mdb 12` → `{"ok":true,"result":"ack","resp":"00"}` |
+| `btn a\|b\|c` | press a key |
+| `screenshot` | `{"fmt":"rgb332","w":320,"h":240,"data_b64":…}` (~9 s at 115200) |
+| `set dispense_ms <ms>` · `fail_next 1` · `cashsale on\|off` · `trace 0\|1\|2` · `autoswap on\|off` | settings |
+
+Events: `boot`, `device_online`, `device_offline`, `select`, `no_credit`, `credit_timeout`, `credit_cancel`,
+`begin_session`, `vend_request`, `vend_approved`, `vend_denied`, `dispensing`, `dispensed`, `vend_failure`,
+`session_end`, `reader_cancelled`, `session_cancel_request`, `cash_in`, `command_failed`, `out_of_sequence`, `frame` (with `trace`).
+
+Typical cashless flow:
+
+```
+> buy 12                      {"ok":true,"action":"no_credit","item":12}  (SEM SALDO popup)
+  (payment approved in VMflow app)  {"evt":"begin_session","dev":"cl1",...}
+                               {"evt":"vend_request","dev":"cl1","item":12,...}
+                               {"evt":"vend_approved",...} {"evt":"dispensing",...} {"evt":"dispensed",...}
+                               {"evt":"session_end","dev":"cl1"}
+```
+
+**Production caution:** the VMflow slave publishes `vend_success`, `vend_fail` and `sale` to the production MQTT.
+That is why `cashsale` is off by default. `set fail_next 1` sends a real VEND FAILURE, so use it only on purpose.
+
+**Opening the serial port may reboot the M5Stack** (CP2104 DTR/RTS auto-reset on Linux, even with DTR/RTS deasserted in pyserial).
+Keep one connection open for the whole test session and wait for `{"evt":"boot"}` + `device_online` (~0.7 s) before sending commands.
