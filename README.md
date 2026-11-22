@@ -1,4 +1,4 @@
-# vmflow-m5-vmc — VMflow VMC emulator (M5Stack Core)
+# VMflow VMC emulator (M5Stack Core)
 
 Turns an M5Stack Core (ESP32) into an MDB **VMC** (vending machine controller /
 bus master) with a vending-machine UI, to bench-test VMflow cashless boards.
