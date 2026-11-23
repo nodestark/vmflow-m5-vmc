@@ -3,6 +3,10 @@
 Turns an M5Stack Core (ESP32) into an MDB **VMC** (vending machine controller /
 bus master) with a vending-machine UI, to bench-test VMflow cashless boards.
 
+![Bench setup: M5Stack Core running the VMC emulator, wired to a VMflow cashless board](docs/bench-setup.jpg)
+
+*Bench setup: the M5Stack Core (left) is the VMC, and the VMflow board (right, ESP32-S3 + SIM7080G) is the cashless reader on address 0x10 (`CL10` online).*
+
 ## Screenshots
 
 | Idle | No credit (waiting for VMflow) | Vending |
