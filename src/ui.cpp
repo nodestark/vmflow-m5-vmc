@@ -559,7 +559,10 @@ static void noticeCard(const vmc::View &v) {
     cv.setTextColor(C_WHITE);
     cv.drawString(v.noticeKind == N_INFO ? "i" : "!", ix, iy + 1);
   }
-  lines(v.noticeText, CX + 96, CY + 62, 18, C_WHITE);
+  int nl = 1;
+  for (const char *p = v.noticeText; *p; p++) if (*p == '\n') nl++;
+  int ty = iy - ((nl - 1) * 18) / 2 - 8;
+  lines(v.noticeText, CX + 96, ty, 18, C_WHITE);
   footer("B  ok");
 }
 
