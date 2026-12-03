@@ -4,6 +4,20 @@
 
 // ------------------------------------------------------------------ base
 
+// MDB ID fields are fixed-width ASCII, space padded.
+static void padAscii(uint8_t *dst, const char *src, size_t n) {
+  memset(dst, ' ', n);
+  memcpy(dst, src, strnlen(src, n));
+}
+
+// Copy a fixed-width ID field into a C string (dst holds n + 1), dropping
+// trailing spaces/NULs and replacing non-printables so it is safe in JSON.
+static void copyAscii(char *dst, const uint8_t *src, size_t n) {
+  while (n > 0 && (src[n - 1] == ' ' || src[n - 1] == 0)) n--;
+  for (size_t i = 0; i < n; i++) dst[i] = (src[i] >= 0x20 && src[i] < 0x7f && src[i] != '"' && src[i] != '\\') ? src[i] : '_';
+  dst[n] = 0;
+}
+
 const char *MdbDevice::stateName() const {
   if (!enabled) return "disabled";
   if (online) return "online";
@@ -106,15 +120,19 @@ void Cashless::init(uint32_t now) {
     }
     case 4: {  // EXPANSION REQUEST ID (optional)
       uint8_t c[31] = {(uint8_t)(addr | 0x07), 0x00};
-      memcpy(c + 2, "M5S", 3);
-      memcpy(c + 5, "000000000001", 12);
-      memcpy(c + 17, "VMC-EMULATOR", 12);
-      c[29] = 0x01; c[30] = 0x00;
+      // getEfuseMac() packs the MAC little-endian: byte 0 of the MAC is bits 0-7.
+      char idSerial[13];
+      uint64_t mac = ESP.getEfuseMac();
+      for (int i = 0; i < 6; i++) snprintf(idSerial + 2 * i, 3, "%02X", (unsigned)((mac >> (8 * i)) & 0xff));
+      padAscii(c + 2, VMC_ID_MANUF, 3);
+      padAscii(c + 5, idSerial, 12);
+      padAscii(c + 17, VMC_ID_MODEL, 12);
+      c[29] = VMC_ID_VERSION_BCD >> 8; c[30] = VMC_ID_VERSION_BCD & 0xff;
       r = xfer(c, 31, 200);
       if (r >= 30 && rx[0] == 0x09) {
-        memcpy(manuf, rx + 1, 3); manuf[3] = 0;
-        memcpy(model, rx + 16, 12); model[12] = 0;
-        for (int i = 11; i >= 0 && model[i] == ' '; i--) model[i] = 0;
+        copyAscii(manuf, rx + 1, 3);
+        copyAscii(serial, rx + 4, 12);
+        copyAscii(model, rx + 16, 12);
         version = (rx[28] << 8) | rx[29];
         step = 5; stepFails = 0;
       } else if (r == 0 || ++stepFails >= 3) { step = 5; stepFails = 0; }

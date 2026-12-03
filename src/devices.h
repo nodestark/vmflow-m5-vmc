@@ -26,6 +26,7 @@ struct MdbDevice {
   uint16_t scale = 1;
   uint8_t decimals = 2;
   char manuf[4] = "---";
+  char serial[13] = "";
   char model[13] = "";
   uint16_t version = 0;
 

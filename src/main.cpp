@@ -14,8 +14,6 @@
 #include "ui.h"
 #include "vmc.h"
 
-#define FW_VERSION "vmc-emu 1.2.0"
-
 static vmc::Action act(uint8_t type, int32_t a = 0, int8_t dev = -1) {
   vmc::Action x{};
   x.type = type;
@@ -71,7 +69,8 @@ static void printStatus() {
              d->id, d->label, d->addr, v.dev[i].enabled ? "true" : "false", d->stateName());
     s += b;
     if (v.dev[i].online) {
-      snprintf(b, sizeof(b), ",\"level\":%u,\"currency\":%u,\"scale\":%u,\"decimals\":%u,\"manuf\":\"%s\"", d->level, d->currency, d->scale, d->decimals, d->manuf);
+      snprintf(b, sizeof(b), ",\"level\":%u,\"currency\":%u,\"scale\":%u,\"decimals\":%u,\"manuf\":\"%s\",\"serial\":\"%s\",\"model\":\"%s\",\"version\":\"%04X\"",
+               d->level, d->currency, d->scale, d->decimals, d->manuf, d->serial, d->model, d->version);
       s += b;
     }
     if (d->kind == DevKind::Cashless) {

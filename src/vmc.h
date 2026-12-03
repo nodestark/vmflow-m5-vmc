@@ -4,6 +4,16 @@
 #include <Arduino.h>
 #include "devices.h"
 
+#define FW_VERSION "vmc-emu 1.3.0"
+
+// Identity sent to peripherals in EXPANSION REQUEST ID (MDB 7.4.x / 6.x):
+// manufacturer code (3 ASCII), model (12 ASCII), software version (2 bytes BCD,
+// kept in step with FW_VERSION: 1.3.0 -> 0x0130). The serial number is derived
+// from the ESP32 MAC at runtime so each bench emulator reports a distinct VMC.
+#define VMC_ID_MANUF "M5S"
+#define VMC_ID_MODEL "M5-VMC-EMU"
+#define VMC_ID_VERSION_BCD 0x0130
+
 enum class Mode : uint8_t { Idle, NoCredit, VendWait, Dispensing, Done, Notice };
 enum NoticeKind : uint8_t { N_INFO, N_WARN, N_ERR, N_OK };
 

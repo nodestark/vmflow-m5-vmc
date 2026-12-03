@@ -374,8 +374,9 @@ void onResetMiss(MdbDevice *d) {
 
 void onDeviceOnline(MdbDevice *d) {
   sEverOnline = true;
-  emit("\"device_online\",\"dev\":\"%s\",\"addr\":%u,\"level\":%u,\"currency\":%u,\"scale\":%u,\"decimals\":%u,\"manuf\":\"%s\"",
-       d->id, d->addr, d->level, d->currency, d->scale, d->decimals, d->manuf);
+  emit("\"device_online\",\"dev\":\"%s\",\"addr\":%u,\"level\":%u,\"currency\":%u,\"scale\":%u,\"decimals\":%u,\"manuf\":\"%s\","
+       "\"serial\":\"%s\",\"model\":\"%s\",\"version\":\"%04X\"",
+       d->id, d->addr, d->level, d->currency, d->scale, d->decimals, d->manuf, d->serial, d->model, d->version);
   setToast(N_OK, "%s connected", d->label);
 }
 
